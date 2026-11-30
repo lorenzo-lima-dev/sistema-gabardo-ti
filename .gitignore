@@ -22,3 +22,13 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local backend configuration and virtual environments
+.env
+.env.*
+!.env.example
+backend/.venv/
+
+# Python bytecode
+__pycache__/
+*.py[cod]

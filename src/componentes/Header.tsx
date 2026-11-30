@@ -21,7 +21,7 @@ import { CardChamadaNova } from '@/componentes/MinhasChamadas';
 import { Paginacao } from '@/componentes/Paginacao';
 import { usePaginacao } from '@/hooks/usePaginacao';
 
-import { usePegarAlertas, usePermitirSoftware } from '@/lib/query';
+import { usePegarAlertas, usePegarContagemAlertas, usePermitirSoftware } from '@/lib/query';
 import MenuEsquerdo from './menu-esquerdo/MenuEsquerdo';
 
 import logo from '../assets/128x128.png';
@@ -48,14 +48,15 @@ export default function Header() {
   const meuId = auten.user?.id!;
 
   // 1. Busca os alertas do banco usando React Query
-  const { data: alertasRaw, isLoading: carregandoAlertas } = usePegarAlertas();
+  const { data: alertasRaw, isLoading: carregandoAlertas } = usePegarAlertas(!!auten.sessao && menuAbertoAlertas);
+  const { data: totalAlertas = 0 } = usePegarContagemAlertas(!!auten.sessao);
   const { mutate: permitir, isPending: permitindo } = usePermitirSoftware();
 
   // 2. Filtra apenas os alertas que NÃO foram permitidos (infrações ativas)
   const alertas = alertasRaw?.filter((alerta) => !alerta.permitiu) || [];
 
   // 3. O estado numAlertas agora é derivado diretamente dos dados reais
-  const numAlertas = alertas.length;
+  const numAlertas = totalAlertas;
 
   const [numMinhasChamadas, setNumMinhasChamadas] = useState(0);
   const numNotificacoes = megaInfoChamadas?.geral?.numeroParadas ?? 0;

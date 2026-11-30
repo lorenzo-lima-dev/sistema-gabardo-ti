@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { apiRequest } from '@/lib/api';
 import { useAutenticacao } from '@/contextos/Autenticacao';
 import { useHeader } from '@/contextos/Header';
 import { motion } from 'motion/react';
@@ -26,14 +26,14 @@ export function ModalAcoes({ idChamada, statusChamada, fecharModal }: ModalAcoes
 
         setLoading(true);
         try {
-            const { error } = await supabase.rpc('criar_andamento', {
-                p_id_chamada: idChamada,
-                p_id_tecnico: user.id,
-                p_motivo: motivo,
-                p_descricao: descricao || null
+            await apiRequest('/andamentos', {
+                method: 'POST',
+                body: JSON.stringify({
+                    id_chamada: idChamada,
+                    motivo,
+                    descricao: descricao || null,
+                }),
             });
-
-            if (error) throw error;
 
             fecharModal();
 

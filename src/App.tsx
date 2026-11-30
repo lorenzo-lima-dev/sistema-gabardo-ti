@@ -1,40 +1,32 @@
 import { HeaderProvider } from './contextos/Header';
-import { DadosProvider } from './contextos/Dados';
 import { AutenticacaoProvider } from './contextos/Autenticacao';
-import { FiltrosChamadasProvider } from './contextos/FiltrosChamadas';
-import Header from './componentes/Header';
+import CabecalhoPublico from './componentes/CabecalhoPublico';
 
 import Login from "@/pages/Login";
 import Principal from "@/pages/Painel";
 import LoggedRoute from "@/pages/LoggedRoutes";
+import DocumentacaoDados from "@/pages/DocumentacaoDados";
 
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-
+import { BackendProvider } from './contextos/Backend';
 
 function App() {
   return (
-    <>
-      <AutenticacaoProvider>
-        <DadosProvider>
-
-          <FiltrosChamadasProvider>
-            <HeaderProvider>
-              <Header />
-              <BrowserRouter>
-                <Routes>
-                  <Route path="/" element={<Login />} />
-
-                  <Route element={<LoggedRoute />}>
-                    <Route path="/painel" element={<Principal />} />
-                  </Route>
-                </Routes>
-              </BrowserRouter>
-              {/*<DashboardHeader />*/}
-            </HeaderProvider>
-          </FiltrosChamadasProvider>
-        </DadosProvider>
-      </AutenticacaoProvider>
-    </>
+    <BackendProvider>
+      <BrowserRouter>
+        <AutenticacaoProvider>
+          <HeaderProvider>
+            <Routes>
+              <Route path="/" element={<><CabecalhoPublico /><Login /></>} />
+              <Route element={<LoggedRoute />}>
+                <Route path="/painel" element={<Principal />} />
+                <Route path="/dados" element={<DocumentacaoDados />} />
+              </Route>
+            </Routes>
+          </HeaderProvider>
+        </AutenticacaoProvider>
+      </BrowserRouter>
+    </BackendProvider>
   )
 }
 

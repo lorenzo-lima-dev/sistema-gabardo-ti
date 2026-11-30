@@ -4,11 +4,11 @@ import { createContext, useContext } from 'react';
 import {
   pegarTecnicosChamadas,
   pegarTecnicos,
-  pegarChamadas,
-  pegarAndamentos
+  pegarChamadas
 } from "@/lib/query";
 import { useAutenticacao } from "./Autenticacao";
-import { supabase } from "@/lib/supabase";
+import { apiRequest } from "@/lib/api";
+import { useBackend } from "./Backend";
 
 import type { DadosContextType } from './tipos-contexto';
 
@@ -17,33 +17,28 @@ const DadosContext = createContext<DadosContextType | null>(null);
 function DadosProvider({ children }: { children: React.ReactNode }) {
 
   const { sessao, carregandoAuth } = useAutenticacao();
+  const { estado: estadoBackend } = useBackend();
+  const habilitado = !carregandoAuth && !!sessao && estadoBackend === "online";
 
   const assumirChamada = async (
     idChamada: string,
-    idTecnico: string
+    _idTecnico: string
   ) => {
-    await supabase.rpc(
-      "inserir_tecnico_chamada",
-      {
-        p_id_chamada: idChamada,
-        p_id_tecnico: idTecnico,
-      }
-    );
+    await apiRequest("/tecnico-chamadas", {
+      method: "POST",
+      body: JSON.stringify({ id_chamada: idChamada }),
+    });
   }
 
-  const chamadas = pegarChamadas(!carregandoAuth && !!sessao);
+  const chamadas = pegarChamadas(habilitado);
 
-  const tecnicos = pegarTecnicos(!carregandoAuth && !!sessao);
-  const andamentos = pegarAndamentos(!carregandoAuth && !!sessao);
-  const tecnicosChamadas = pegarTecnicosChamadas(
-    !carregandoAuth && !!sessao
-  );
+  const tecnicos = pegarTecnicos(habilitado);
+  const tecnicosChamadas = pegarTecnicosChamadas(habilitado);
 
   return (
     <DadosContext.Provider
       value={{
         chamadas,
-        andamentos,
         tecnicos,
         tecnicosChamadas,
         assumirChamada

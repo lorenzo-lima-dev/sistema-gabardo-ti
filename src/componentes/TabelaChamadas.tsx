@@ -21,8 +21,6 @@ type LinhaChamadaProps = {
     colunasData: string[];
     darkMode: boolean;
     formatarData: (data: string | null) => string;
-    onSelecionar: (id: string) => void;
-
     meuId: string;
     onAcaoClick: (id: string, acao: 'acoes' | 'cooperacao') => void;
 };
@@ -115,7 +113,6 @@ function LinhaChamada({
     colunasData,
     darkMode,
     formatarData,
-    onSelecionar,
     meuId,
     onAcaoClick
 }: LinhaChamadaProps) {
@@ -484,8 +481,6 @@ export default function TabelaChamadas() {
                                 colunasData={colunasData}
                                 darkMode={darkMode}
                                 formatarData={formatarData}
-                                onSelecionar={setSelecionarChamada}
-
                                 meuId={user?.id || ''}
                                 onAcaoClick={(id, acao) => {
                                     setSelecionarChamada(id);

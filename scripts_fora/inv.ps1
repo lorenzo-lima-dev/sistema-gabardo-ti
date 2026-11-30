@@ -1,5 +1,15 @@
-$supabaseUrl = "https://eofkiyvsslugkfmjbgqn.supabase.co"
-$supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVvZmtpeXZzc2x1Z2tmbWpiZ3FuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1NTg5NzYsImV4cCI6MjEwMDEzNDk3Nn0.ZWQLDrDToCYTM58QaET0ig14IgXShI0WKbTxn4Iatbc"
+$apiUrl = $env:INVENTORY_API_URL
+if (-not $apiUrl) {
+    $apiUrl = "http://192.168.0.208:8095/api/inventario"
+}
+if ($apiUrl -match "(?i)supabase") {
+    throw "O inventario esta configurado para enviar ao Supabase. Configure INVENTORY_API_URL para a API local em /api/inventario."
+}
+
+$inventoryApiKey = $env:INVENTORY_API_KEY
+if (-not $inventoryApiKey) {
+    throw "Defina a variavel INVENTORY_API_KEY com a chave configurada na FastAPI."
+}
 
 # ==========================================
 # COLETA DE DADOS
@@ -216,10 +226,8 @@ $payload = [PSCustomObject]@{
 }
 
 $headers = @{
-    "apikey"        = $supabaseKey
-    "Authorization" = "Bearer $supabaseKey"
-    "Content-Type"  = "application/json"
-    "Prefer"        = "return=representation"
+    "X-Inventory-Key" = $inventoryApiKey
+    "Content-Type"    = "application/json"
 }
 
 $bodyObject = @{
@@ -230,7 +238,7 @@ $jsonBody = $bodyObject | ConvertTo-Json -Depth 20 -Compress
 
 try {
     $response = Invoke-RestMethod `
-        -Uri "$supabaseUrl/rest/v1/rpc/upsert_maquina_inventario" `
+        -Uri $apiUrl `
         -Method Post `
         -Headers $headers `
         -Body ([System.Text.Encoding]::UTF8.GetBytes($jsonBody)) `
@@ -239,4 +247,5 @@ try {
     $response
 }
 catch {
+    Write-Error "Falha ao enviar inventario para a API local: $($_.Exception.Message)"
 }

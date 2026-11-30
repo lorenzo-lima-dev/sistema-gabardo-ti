@@ -1,6 +1,18 @@
-import { type Session, type User } from '@supabase/supabase-js';
 import type { Tables } from '@/lib/tipos';
 import type { UseQueryResult } from "@tanstack/react-query";
+
+export type User = {
+  id: string;
+  email: string;
+  user_metadata?: { nome?: string };
+};
+
+export type Session = {
+  access_token: string;
+  token_type: string;
+  expires_at: string;
+  user: User;
+};
 
 export type Chamada = Tables<"chamadas">;
 
@@ -35,7 +47,6 @@ export interface DetalhesCompletos {
 
 export type DadosContextType = {
     chamadas: UseQueryResult<Tables<"chamadas">[], Error>;
-    andamentos: UseQueryResult<Tables<"andamentos">[], Error>;
     tecnicos: UseQueryResult<Tables<"tecnicos">[], Error>;
     tecnicosChamadas: UseQueryResult<Tables<"tecnico_chamadas">[], Error>;
     assumirChamada: (idChamada: string, idTecnico: string) => void;

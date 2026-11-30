@@ -11,11 +11,13 @@ import FoldText from '@/componentes/personalizados/TextoChamado';
 
 import { useNavigate } from 'react-router-dom';
 
-import { supabase } from '@/lib/supabase';
+import { apiRequest } from '@/lib/api';
+import { MENSAGEM_SEM_REDE, useBackend } from '@/contextos/Backend';
 
 export default function Login() {
   const { darkMode } = useHeader();
   const authen = useAutenticacao();
+  const { verificarConexao } = useBackend();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
@@ -51,10 +53,8 @@ export default function Login() {
   const accent = darkMode ? '#3b83f638' : '#1904fd28'
   const cursorzinho = 'cursor-target';
 
-  const arquivo = "/PSI.pdf";
-
   const abrirPDF = () => {
-    window.open(arquivo, '_blank');
+    window.open('/PSI.pdf', '_blank');
   }
 
   const submitChamada = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -65,6 +65,7 @@ export default function Login() {
     setErroChamada('');
 
     let erros = ('');
+    let requisicaoIniciada = false;
     let errosContagem = 0;
     try {
       if (emailChamada.length < 10 || !emailChamada.toLowerCase().includes("gabardo") || !emailChamada.includes("@")) {
@@ -94,20 +95,25 @@ export default function Login() {
 
       if (erros !== '') throw new Error;
 
-      const { data, error } = await supabase.rpc('criar_chamada', {
-        p_titulo: tituloChamada,
-        p_descricao: detalhesChamada,
-        p_email: emailChamada,
-        p_requerente: nomeChamada,
-        p_categoria: categoriaChamada,
-        p_client_id: idUser || '',
-        p_ip: helperChamada || '',
-      });
-
-      if (error) {
-        setErroChamada(error.message);
+      if (!(await verificarConexao())) {
+        setErroChamada(MENSAGEM_SEM_REDE);
         return;
       }
+
+      requisicaoIniciada = true;
+      await apiRequest('/chamadas', {
+        method: 'POST',
+        auth: false,
+        body: JSON.stringify({
+          titulo: tituloChamada,
+          descricao: detalhesChamada,
+          email: emailChamada,
+          requerente: nomeChamada,
+          categoria: categoriaChamada,
+          client_id: idUser || '',
+          ip: helperChamada || null,
+        }),
+      });
 
       setTituloChamada('');
       setNomeChamada('');
@@ -117,8 +123,9 @@ export default function Login() {
       setTituloChamada("");
       chamadoFoi();
 
-    } catch (err: any) {
-      setErroChamada("ERROS: " + errosContagem + "\n\n" + erros);
+    } catch (err) {
+      if (requisicaoIniciada && !(await verificarConexao())) setErroChamada(MENSAGEM_SEM_REDE);
+      else setErroChamada(erros || (err instanceof Error ? err.message : 'Não foi possível enviar o chamado.'));
     } finally {
       setCarregandoChamada(false);
     }
@@ -196,6 +203,7 @@ export default function Login() {
         enabled={animarMouse}
       />
 
+      {/*
       <div className="absolute inset-0 z-0">
         <LiquidEther
           colors={['#c5bafe', '#7b6cfb', '#c1bbff']}
@@ -215,6 +223,7 @@ export default function Login() {
           autoRampDuration={0.6}
         />
       </div>
+      */}
 
       <AnimatePresence>
         {chamadaEnviada && (

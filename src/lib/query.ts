@@ -1,147 +1,99 @@
-import {
-  useQuery, useMutation, useQueryClient
-} from "@tanstack/react-query";
-import { supabase } from './supabase'
-import type { Tables } from './tipos';
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "./api";
+import type { Tables } from "./tipos";
 import { useRealtimeTable } from "./realTime";
 
-export const pegarAlertas = async () => {
-  const { data, error } = await supabase
-    .from('maquinas_programas_flags')
-    .select(`
-      maquina_id,
-      programa_id,
-      permitiu,
-      maquinas (
-        nome_computador,
-        usuario_atual
-      ),
-      programas (
-        nome
-      )
-    `);
-
-  if (error) {
-    throw new Error(`Erro ao buscar alertas: ${error.message}`);
-  }
-
-  return data.map((item: any) => ({
-    maquina_id: item.maquina_id,
-    nome_computador: item.maquinas?.nome_computador || 'Desconhecido',
-    usuario_atual: item.maquinas?.usuario_atual || 'Desconhecido',
-    programa_id: item.programa_id,
-    nome_programa: item.programas?.nome || 'Desconhecido',
-    permitiu: item.permitiu
-  }));
+export type AlertaInventario = {
+  maquina_id: string;
+  nome_computador: string;
+  usuario_atual: string;
+  programa_id: number;
+  nome_programa: string;
+  permitiu: boolean;
 };
 
-export const usePegarAlertas = () => {
+export const pegarAlertas = () => apiRequest<AlertaInventario[]>("/alertas");
+
+export const usePegarAlertas = (enabled = true) => {
   return useQuery({
-    queryKey: ['alertas_inventario'],
-    queryFn: pegarAlertas
+    queryKey: ["alertas_inventario"],
+    enabled,
+    queryFn: pegarAlertas,
   });
 };
 
-export const permitirSoftware = async ({ maquinaId, programaId }: { maquinaId: string, programaId: number }) => {
-  const { error } = await supabase
-    .from('maquinas_programas_flags')
-    .update({ permitiu: true }) 
-    .eq('maquina_id', maquinaId)
-    .eq('programa_id', programaId);
+export function usePegarContagemAlertas(enabled = true) {
+  useRealtimeTable("maquinas_programas_flags", "alertas_inventario_contagem", enabled);
+  useRealtimeTable("maquinas_programas_flags", "alertas_inventario", enabled);
+  useRealtimeTable("maquinas_programas", "alertas_inventario_contagem", enabled, false);
+  useRealtimeTable("maquinas_programas", "alertas_inventario", enabled, false);
+  useRealtimeTable("maquinas", "alertas_inventario_contagem", enabled, false);
+  useRealtimeTable("maquinas", "alertas_inventario", enabled, false);
+  useRealtimeTable("programas", "alertas_inventario_contagem", enabled, false);
+  useRealtimeTable("programas", "alertas_inventario", enabled, false);
+  return useQuery({
+    queryKey: ["alertas_inventario_contagem"],
+    enabled,
+    queryFn: () => apiRequest<{ total: number }>("/alertas/contagem").then((result) => result.total),
+  });
+}
 
-  if (error) {
-    throw new Error(`Erro ao permitir software: ${error.message}`);
-  }
-  
-  return true;
-};
+export const permitirSoftware = ({
+  maquinaId,
+  programaId,
+}: {
+  maquinaId: string;
+  programaId: number;
+}) =>
+  apiRequest<{ success: boolean }>(
+    `/alertas/${encodeURIComponent(maquinaId)}/${programaId}/permitir`,
+    { method: "PATCH" },
+  );
 
 export const usePermitirSoftware = () => {
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: permitirSoftware,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['alertas_inventario'] });
-    },
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["alertas_inventario"] }),
+      queryClient.invalidateQueries({ queryKey: ["alertas_inventario_contagem"] }),
+    ]),
   });
 };
 
 export function pegarTecnicos(enabled = true) {
-  useRealtimeTable("tecnicos", "tecnicos");
-
+  useRealtimeTable("tecnicos", "tecnicos", enabled);
   return useQuery({
-    queryKey: ['tecnicos'],
+    queryKey: ["tecnicos"],
     enabled,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('tecnicos')
-        .select('*')
-      if (error) throw error
-      return data as Tables<'tecnicos'>[]
-    },
-  })
+    queryFn: () => apiRequest<Tables<"tecnicos">[]>("/tecnicos"),
+  });
 }
 
 export function pegarChamadas(enabled = true) {
-  useRealtimeTable("chamadas", "chamadas");
-
+  useRealtimeTable("chamadas", "chamadas", enabled);
+  useRealtimeTable("tecnico_chamadas", "chamadas", enabled, false);
   return useQuery({
-    queryKey: ['chamadas'],
+    queryKey: ["chamadas"],
     enabled,
-queryFn: async () => {
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data, error } = await supabase
-    .from("chamadas")
-    .select("*, tecnico_chamadas(id_tecnico)");
-
-  if (error) throw error;
-
-  return data as Tables<'chamadas'>[];
-},
-  })
+    queryFn: () => apiRequest<Tables<"chamadas">[]>("/chamadas"),
+  });
 }
 
 export function pegarAndamentos(enabled = true) {
-  useRealtimeTable("andamentos", "andamentos");
-
+  useRealtimeTable("andamentos", "andamentos", enabled);
   return useQuery({
-    queryKey: ['andamentos'],
+    queryKey: ["andamentos"],
     enabled,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('andamentos')
-        .select('*')
-        .order('quando', { ascending: true });
-
-      if (error) throw error;
-      return data as Tables<'andamentos'>[];
-    },
+    queryFn: () => apiRequest<Tables<"andamentos">[]>("/andamentos"),
   });
 }
 
 export function pegarTecnicosChamadas(enabled = true) {
-  useRealtimeTable(
-    "tecnico_chamadas",
-    "tecnico_chamadas"
-  );
-
-    return useQuery<Tables<"tecnico_chamadas">[]>({
-        queryKey: ["tecnico_chamadas"],
-        enabled,
-        queryFn: async () => {
-            const { data, error } = await supabase
-                .from("tecnico_chamadas")
-                .select(`
-                    *,
-                    tecnicos (*)
-                `);
-
-            if (error) throw error;
-            return data satisfies Tables<"tecnico_chamadas">[];        }
-    });
+  useRealtimeTable("tecnico_chamadas", "tecnico_chamadas", enabled);
+  return useQuery({
+    queryKey: ["tecnico_chamadas"],
+    enabled,
+    queryFn: () => apiRequest<Tables<"tecnico_chamadas">[]>("/tecnico-chamadas"),
+  });
 }
